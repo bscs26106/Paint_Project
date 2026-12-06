@@ -2,7 +2,7 @@
 #define PICTURE_H
 
 struct Picture {
-    unsigned char pic[1000][1000][3];
+    unsigned char pic[2000][2000][3];
     int W;
     int H;
 };
@@ -31,4 +31,6 @@ grey
 red
 
 */
+
+
 #endif // PICTURE_H
