@@ -1,3 +1,6 @@
+// Muhammad Faiz Bhatti BSCS26106
+
+
 #include "picture.h"
 #include "helper.h"
 #include <iostream>
