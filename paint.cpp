@@ -1,13 +1,18 @@
 // Muhammad Faiz Bhatti BSCS26106
 
-
+#include "raylib.h"
 #include "picture.h"
 #include "helper.h"
 #include <iostream>
 #include <fstream>
+#include <cmath>
 using namespace std;
 
 Picture img; // You can load any bmp image into this Picture struct and display() will show it in a window.
+
+Picture screen; // Screen
+
+Picture copy_img; // Temp pic for eraser
 
 void set_pixel(Picture &img , int x, int y, int r, int g, int b){
 
@@ -204,11 +209,174 @@ void tint(Picture &img, int red, int green, int blue, int strength)
     }
 }
 
+void draw_line(Picture &img, int startX,int startY, int endX, int endY, int red, int green, int blue){
+
+    int jump=0;
+    float jumpX;
+    float jumpY;
+
+    int dx = endX-startX;
+    int dy = endY-startY;
+
+    if(abs(dx)>abs(dy)){
+        jump=abs(dx);
+    }
+    else{
+        jump=abs(dy);
+    }
+
+    if(jump==0){
+        if ((startX >= 0 && startX < img.W) && (startY >= 0 && startY < img.H))
+        {
+            set_pixel(img, startX, startY, red, green, blue);
+        }
+        return;
+    }
+
+    jumpX=(float)dx/jump;
+    jumpY=(float)dy/jump;
+
+    float x,y;
+    x=startX;
+    y=startY;
+    int i=0;
+
+    while (i <= jump)
+    {
+        int px = round(x);
+        int py = round(y);
+
+        if ((px >= 0 && px < img.W) && (py >= 0 && py < img.H))
+        {
+            set_pixel(img, px, py, red, green, blue);
+        }
+
+        x = x + jumpX;
+        y = y + jumpY;
+
+        i++;
+    }
+
+}
+
+void draw_rectangle(Picture &img, int startX,int startY, int endX, int endY, int red, int green, int blue){
+
+    draw_line(img,startX,startY,endX,startY,red,green,blue);
+
+    draw_line(img,endX,startY,endX,endY,red,green,blue);
+
+    draw_line(img,endX,endY,startX,endY,red,green,blue);
+
+    draw_line(img,startX,endY,startX,startY,red,green,blue);
+
+}
+
+void draw_trianlge(Picture &img, int startX,int startY, int endX, int endY, int red, int green, int blue){
+
+    draw_line(img, startX, endY, endX, endY, red, green, blue);
+
+    draw_line(img, ((startX+endX)/2), startY, startX, endY, red, green, blue);
+
+    draw_line(img, ((startX+endX)/2), startY, endX, endY, red, green, blue);
+
+}
+
+void draw_circle(Picture &img, int startX,int startY, int endX, int endY, int red, int green, int blue){
+
+    float radius;
+
+    int dx= abs(endX-startX);
+    int dy=abs(endY-startY);
+
+
+
+    radius = sqrt(dx*dx+dy*dy);
+
+    int angle = 0;
+
+    while (angle <= 360)
+    {
+        float radians = angle * 3.14159265 / 180;
+
+        int x = round(startX + radius * cos(radians));
+        int y = round(startY + radius * sin(radians));
+
+        if ((x >= 0 && x < img.W) && (y >= 0 && y < img.H))
+        {
+            set_pixel(img, x, y, red, green, blue);
+        }
+
+        angle++;
+    }
+
+
+
+}
+
+void draw_arc(Picture &img, int startX,int startY, int endX, int endY, int red, int green, int blue){
+
+    float radius;
+
+    int dx= abs(endX-startX);
+    int dy=abs(endY-startY);
+
+    radius = sqrt(dx*dx+dy*dy);
+
+    int angle = 0;
+
+    while (angle <= 180)
+    {
+        float radians = angle * 3.14159265 / 180;
+
+        int x = round(startX + radius * cos(radians));
+        int y = round(startY + radius * sin(radians));
+
+        if ((x >= 0 && x < img.W) && (y >= 0 && y < img.H))
+        {
+            set_pixel(img, x, y, red, green, blue);
+        }
+
+        angle++;
+    }
+
+}
+
+
+
+void draw_label(Picture &screen, int width, int height, Color background, const char *text, int textX, int textY, int fontSize, Color textColor, int screenX, int screenY, int &r, int &c)
+{
+    Image label = GenImageColor(width, height, background);
+
+    ImageDrawText(&label, text, textX, textY, fontSize, textColor);
+
+    r = 0;
+
+    while (r < label.height)
+    {
+        c = 0;
+
+        while (c < label.width)
+        {
+            Color pixel = GetImageColor(label, c, r);
+
+            set_pixel(screen, c + screenX, r + screenY,  pixel.r, pixel.g, pixel.b);
+
+            c++;
+        }
+
+        r++;
+    }
+
+    UnloadImage(label);
+}
 
 int main() {
 
-    img.W = 1900;
-    img.H = 700;
+    img.W = 999;
+    img.H = 919;
+    
+    screen.W=999;
+    screen.H=999;
 
     int choice;
 
@@ -216,6 +384,7 @@ int main() {
     cout << "2. Load a BMP image" << endl;
     cout << "Enter your choice: ";
     cin >> choice;
+
 
 
    if(choice==1){
@@ -247,18 +416,209 @@ int main() {
 
         cout << "BMP file loaded" << endl;
 
-        
-
     }
+
+    copy_img = img;
+    bool eraser=false;
+
+    int y = 0; // Turning Screen Gray so first 80 rows are gray.
+    while (y < screen.H) {
+        int x = 0;
+        while (x < screen.W) {
+
+            if(y>80){
+                set_pixel(screen,x,y,165,165,165);
+            }
+            else if((y>10) && (y<20) && (x>10) && (x<20)){ // red square
+                set_pixel(screen,x,y,255,0,0);
+            }
+            else if((y>25) && (y<35) && (x>10) && (x<20)){ // green square
+                set_pixel(screen,x,y,0,255,0);
+            }
+            else if((y>40) && (y<50) && (x>10) && (x<20)){ // blue square
+                set_pixel(screen,x,y,0,0,255);
+            }
+            else if((y>55) && (y<65) && (x>10) && (x<20)){ // black square
+                set_pixel(screen,x,y,0,0,0);
+            }
+            else if((y>10) && (y<20) && (x>25) && (x<35)){ // white square
+                set_pixel(screen,x,y,255,255,255);
+            }
+            else if((y>25) && (y<35) && (x>25) && (x<35)){ // yellow square
+                set_pixel(screen,x,y,255,255,0);
+            }
+             else if((y>40) && (y<50) && (x>25) && (x<35)){ // orange square
+                set_pixel(screen,x,y,255,165,0);
+            }
+             else if((y>55) && (y<65) && (x>25) && (x<35)){ // purple square
+                set_pixel(screen,x,y,128,0,128);
+            }
+             else if((y>10) && (y<20) && (x>40) && (x<50)){ // pink square
+                set_pixel(screen,x,y,255,192,203);
+            }
+             else if((y>25) && (y<35) && (x>40) && (x<50)){ // brown square
+                set_pixel(screen,x,y,137, 81, 41);
+            }
+            else if((y>40) && (y<50) && (x>40) && (x<50)){ // gray square
+                set_pixel(screen,x,y,128,128,128);
+            }
+            else if((y>55) && (y<65) && (x>40) && (x<50)){ // cyan square
+                set_pixel(screen,x,y,0,255,255);
+            }
+            else if((y>7) && (y<73) && (x>59) && (x<61)){ // black line partition
+                set_pixel(screen,x,y,0,0,0);
+            }
+            else if((y>7) && (y<73) && (x>173) && (x<175)){ // black line partition
+                set_pixel(screen,x,y,0,0,0);
+            }
+            else if((y>7) && (y<73) && (x>311) && (x<313)){ // black line partition
+                set_pixel(screen,x,y,0,0,0);
+            }
+            else if((y>7)&&(y<22) && (x>63) && (x <165)){ // white button beneath gray tint
+                 set_pixel(screen,x,y,255,255,255);
+            }
+            else{
+                set_pixel(screen,x,y,225,225,225);
+            }
+            x++;
+        }
+        y++;
+    }
+
+
 
     cout << "Hold left mouse: paint | Click: print position | Q: quit\n";
     int brush_r = 0;
     int brush_g = 0;
     int brush_b = 0;
 
-    int tint_strength = 30;
+    int r = img.H + 79;
+    int c;
 
-        while (display(img, 60)) {
+    while (r >= 80)
+    {
+        c = img.W - 1;
+
+        while (c >= 0)
+        {
+            int red = img.pic[r - 80][c][0];
+            int green = img.pic[r - 80][c][1];
+            int blue = img.pic[r - 80][c][2];
+
+            set_pixel(screen, c, r, red, green, blue);
+
+            
+
+            c--;
+        }
+
+        r--;
+    }
+
+    // int r=80;
+    // int c;
+
+    // while(r<img.H+80){
+    //     c=0;
+    //     while(c<img.W){
+
+    //         int red = img.pic[r - 80][c][0];
+    //         int green = img.pic[r - 80][c][1];
+    //         int blue = img.pic[r - 80][c][2];
+
+    //         set_pixel(screen, c, r, red, green, blue);
+
+    //     }
+    //     r++;
+    // }
+
+
+
+    int tint_strength = 30;
+    int brush_size = 1;
+
+    int tool = 0;
+
+    int x1, y1;
+    int x2, y2;
+
+    bool drawing_shape = false;
+
+
+        while (display(screen, 60)) {
+
+            int r = img.H + 79;
+            int c;
+            Position point = get_mouse_pos();
+
+            while (r >= 80)
+            {
+                c = img.W - 1;
+
+                while (c >= 0)
+                {
+                    int red = img.pic[r - 80][c][0];
+                    int green = img.pic[r - 80][c][1];
+                    int blue = img.pic[r - 80][c][2];
+
+                    set_pixel(screen, c, r, red, green, blue);
+
+                    c--;
+                }
+
+                r--;
+            }
+
+            draw_label(screen, 100, 22, WHITE, "Gray Tint", 5, 5, 14, BLACK, 68, 5, r, c);
+
+            draw_label(screen, 100, 22, WHITE, "Red Tint", 5, 5, 14, BLACK, 68, 30, r, c);
+
+
+            draw_label(screen, 100, 22, WHITE, "Custom Tint", 5, 5, 14, BLACK, 68, 55, r, c);
+
+            draw_label(screen, 85, 30, (Color){225,225,225,255}, "Brush Size", 5, 5, 14, BLACK, 197, 5, r, c);
+
+            // First row of Percentages
+            
+            draw_label(screen, 20, 20, WHITE, "10%", 2, 5, 10, BLACK, 181, 29, r, c);
+
+
+            draw_label(screen, 20, 20, WHITE, "20%", 2, 5, 10, BLACK, 206, 29, r, c);
+
+            draw_label(screen, 20, 20, WHITE, "30%", 2, 5, 10, BLACK, 231, 29, r, c);
+
+            draw_label(screen, 20, 20, WHITE, "40%", 2, 5, 10, BLACK, 256, 29, r, c);
+
+            draw_label(screen, 21, 20, WHITE, "50%", 2, 5, 10, BLACK, 281, 29, r, c);
+
+            // Second Row of Percentages
+
+            draw_label(screen, 20, 20, WHITE, "60%", 2, 5, 10, BLACK, 181, 53, r, c);
+
+
+            draw_label(screen, 20, 20, WHITE, "70%", 2, 5, 10, BLACK, 206, 53, r, c);
+
+            draw_label(screen, 20, 20, WHITE, "80%", 2, 5, 10, BLACK, 231, 53, r, c);
+
+            draw_label(screen, 20, 20, WHITE, "90%", 2, 5, 10, BLACK, 256, 53, r, c);
+
+            draw_label(screen, 21, 20, WHITE, "100%", 2, 5, 10, BLACK, 281, 53, r, c);
+
+            draw_label(screen, 65, 30, WHITE, "Eraser", 7, 7, 14, RED, 920, 10, r, c);
+
+            draw_label(screen, 65, 30, WHITE, "Brush", 7, 7, 15, BLUE, 920, 45, r, c);
+
+
+            draw_label(screen, 76, 25, WHITE, "Rectangle", 7, 7, 12, BLUE, 318, 12, r, c);
+
+            draw_label(screen, 76, 25, WHITE, "Line", 8, 8, 12, BLUE, 318, 43, r, c);
+
+            draw_label(screen, 76, 25, WHITE, "Triangle", 8, 8, 12, BLUE, 400, 43, r, c);
+
+            draw_label(screen, 76, 25, WHITE, "Circle", 8, 8, 12, BLUE, 400, 12, r, c);
+
+            draw_label(screen, 30, 57, WHITE, "Arc", 5, 20, 12, BLUE, 481, 12, r, c);
+
 
             if (is_key_pressed(265))
             {
@@ -325,12 +685,194 @@ int main() {
                 set_pixel_red(img);
 
             }
-            else if(is_key_pressed('T')){
+            else if(is_key_pressed('A')){
         
                 tint(img, brush_r, brush_g, brush_b, tint_strength);
 
-
             }
+            else if(is_mouse_left_pressed() && (point.x>=10)&&(point.x<=20)&&(point.y>=10)&&(point.y<=20)){
+                brush_r = 255;
+                brush_g = 0;
+                brush_b = 0;
+            }
+            else if(is_mouse_left_pressed()&&(point.y>25) && (point.y<35) && (point.x>10) && (point.x<20)){
+                brush_r = 0;
+                brush_g = 255;
+                brush_b = 0; // green square
+            }
+            else if(is_mouse_left_pressed()&&(point.y>40) && (point.y<50) && (point.x>10) && (point.x<20)){ // blue square
+                brush_r = 0;
+                brush_g = 0;
+                brush_b = 255;
+            }
+            else if(is_mouse_left_pressed()&&(point.y>55) && (point.y<65) && (point.x>10) && (point.x<20)){ // black square
+                brush_r = 0;
+                brush_g = 0;
+                brush_b = 0;
+            }
+            else if(is_mouse_left_pressed()&&(point.y>10) && (point.y<20) && (point.x>25) && (point.x<35)){ // white square
+                brush_r = 255;
+                brush_g = 255;
+                brush_b = 255;
+            }
+            else if(is_mouse_left_pressed()&&(point.y>25) && (point.y<35) && (point.x>25) && (point.x<35)){ // yellow square
+                brush_r = 255;
+                brush_g = 255;
+                brush_b = 0;
+            }
+             else if(is_mouse_left_pressed()&&(point.y>40) && (point.y<50) && (point.x>25) && (point.x<35)){ // orange square
+                brush_r = 255;
+                brush_g = 165;
+                brush_b = 0;
+            }
+             else if(is_mouse_left_pressed()&&(point.y>55) && (point.y<65) && (point.x>25) && (point.x<35)){ // purple square
+                brush_r = 128;
+                brush_g = 0;
+                brush_b = 128;
+            }
+             else if(is_mouse_left_pressed()&&(point.y>10) && (point.y<20) && (point.x>40) && (point.x<50)){ // pink square
+                brush_r = 255;
+                brush_g = 192;
+                brush_b = 203;
+            }
+             else if(is_mouse_left_pressed()&&(point.y>25) && (point.y<35) && (point.x>40) && (point.x<50)){ // brown square
+                brush_r = 137;
+                brush_g = 81;
+                brush_b = 41;
+            }
+            else if(is_mouse_left_pressed()&&(point.y>40) && (point.y<50) && (point.x>40) && (point.x<50)){ // gray square
+                brush_r = 128;
+                brush_g = 128;
+                brush_b = 128;
+            }
+            else if(is_mouse_left_pressed()&&(point.y>55) && (point.y<65) && (point.x>40) && (point.x<50)){ // cyan square
+                brush_r = 0;
+                brush_g = 255;
+                brush_b = 255;
+            }
+            else if(is_mouse_left_pressed()&&(point.y>7) && (point.y<26) && (point.x>70) && (point.x<145)){ // gray tint
+               set_pixel_gray(img);
+            }
+            else if(is_mouse_left_pressed()&&(point.y>30) && (point.y<47) && (point.x>70) && (point.x<145)){ // red tint
+                set_pixel_red(img);
+            }
+            else if(is_mouse_left_pressed()&&(point.y>50) && (point.y<69) && (point.x>70) && (point.x<145)){ // gray tint
+                tint(img, brush_r, brush_g, brush_b, tint_strength);
+            }
+            else if (is_mouse_left_pressed() && (point.y >= 29) && (point.y < 49) && (point.x >= 181) && (point.x < 201)){
+                brush_size = 1;
+            }
+            else if (is_mouse_left_pressed() && (point.y >= 29) && (point.y < 49) && (point.x >= 206) && (point.x < 226)){
+                brush_size = 2;
+            }
+            else if (is_mouse_left_pressed() && (point.y >= 29) && (point.y < 49) && (point.x >= 231) && (point.x < 251)){
+                brush_size = 3;
+            }
+            else if (is_mouse_left_pressed() && (point.y >= 29) && (point.y < 49) && (point.x >= 256) && (point.x < 276)){
+                brush_size = 4;
+            }
+            else if (is_mouse_left_pressed() && (point.y >= 29) && (point.y < 49) && (point.x >= 281) && (point.x < 302)){
+                brush_size = 5;
+            }
+            else if (is_mouse_left_pressed() && (point.y >= 53) && (point.y < 73) && (point.x >= 181) && (point.x < 201)){
+                brush_size = 6;
+            }
+            else if (is_mouse_left_pressed() && (point.y >= 53) && (point.y < 73) && (point.x >= 206) && (point.x < 226)){
+                brush_size = 7;
+            }
+            else if (is_mouse_left_pressed() && (point.y >= 53) && (point.y < 73) && (point.x >= 231) && (point.x < 251)){
+                brush_size = 8;
+            }
+            else if (is_mouse_left_pressed() && (point.y >= 53) && (point.y < 73) && (point.x >= 256) && (point.x < 276)){
+                brush_size = 9;
+            }
+            else if (is_mouse_left_pressed() && (point.y >= 53) && (point.y < 73) && (point.x >= 281) && (point.x < 302)){
+                brush_size = 10;
+            }
+            else if (is_mouse_left_pressed() && (point.y >= 9) && (point.y < 41) && (point.x >= 920) && (point.x < 980)){
+                eraser=true;
+                tool = 0;
+                drawing_shape = false;
+            }
+            else if (is_mouse_left_pressed() && (point.y >= 45) && (point.y < 72) && (point.x >= 920) && (point.x < 980)){
+                eraser=false;
+                tool = 0;
+                drawing_shape = false;
+            }
+            else if((is_key_pressed('L')) || (is_mouse_left_pressed() && (point.y>=42) && (point.y < 68) && (point.x >=318) && (point.x <395)) ){
+                tool=1;
+                eraser = false;
+                drawing_shape = false;
+            }
+            else if (is_key_pressed('E'))
+            {
+                eraser = true;
+                tool = 0;
+                drawing_shape = false;
+            }
+            else if (is_key_pressed('B'))
+            {
+                eraser = false;
+                tool = 0;
+                drawing_shape = false;
+            }
+            else if (is_key_pressed('R') || (is_mouse_left_pressed() && (point.y>=12) && (point.y < 37) && (point.x >=318) && (point.x <395)))
+            {
+                eraser = false;
+                tool = 2;
+                drawing_shape = false;
+            }
+             else if (is_key_pressed('T') || (is_mouse_left_pressed() && (point.y>=42) && (point.y < 68) && (point.x >=398) && (point.x <474)) )
+            {
+                eraser = false;
+                tool = 3;
+                drawing_shape = false;
+            }
+            else if (is_key_pressed('C') || (is_mouse_left_pressed() && (point.y>=12) && (point.y < 37) && (point.x >=398) && (point.x <474)))
+            {
+                eraser = false;
+                tool = 4;
+                drawing_shape = false;
+            }
+            else if (is_key_pressed('S') || (is_mouse_left_pressed() && (point.y>=11) && (point.y < 69) && (point.x >=480) && (point.x <510)))
+            {
+                eraser = false;
+                tool = 5;
+                drawing_shape = false;
+            }
+           else if ((is_mouse_left_pressed() && (tool >= 1)) && ((point.y >= 80) && (point.y < img.H + 80)) && ((point.x >= 0) && (point.x < img.W))){
+                drawing_shape=true;
+                
+
+                 x1 = point.x;
+                 y1 = point.y - 80;
+            }
+            if (drawing_shape == true && IsMouseButtonReleased(MOUSE_BUTTON_LEFT))
+            {
+                x2 = point.x;
+                y2 = point.y - 80;
+
+                if (tool == 1){
+                    draw_line(img, x1, y1, x2, y2,brush_r, brush_g, brush_b);
+                }
+                if (tool==2){
+                    draw_rectangle(img,x1,y1,x2,y2,brush_r,brush_g,brush_b);
+                }
+                if(tool==3){
+                    draw_trianlge(img,x1,y1,x2,y2,brush_r,brush_g,brush_b);
+                }
+                if(tool==4){
+                    draw_circle(img,x1,y1,x2,y2,brush_r,brush_g,brush_b);
+                }
+                if(tool==5){
+                    draw_arc(img,x1,y1,x2,y2,brush_r,brush_g,brush_b);
+                }
+
+                drawing_shape = false;
+            }
+
+           
+            
 
             // is_mouse_left_pressed: true only in the one frame the button goes down
             if (is_mouse_left_pressed()) {
@@ -340,19 +882,25 @@ int main() {
             }
 
             // is_mouse_left_down: true in EVERY frame while the button is held
-            if (is_mouse_left_down()) {
+            if (is_mouse_left_down() && (tool == 0) && (point.y >= 80) && (point.y < img.H + 80) && (point.x >= 0) && (point.x < img.W)) {
                 Position pos = get_mouse_pos();
 
                 // 5x5 patch (25 pixels around cursor), clamped to image bounds
-                int dy = -2;
-                while (dy <= 2) {
-                    int dx = -2;
-                    while (dx <= 2) {
+                int dy = -brush_size;
+                while (dy <= brush_size) {
+                    int dx = -brush_size;
+                    while (dx <= brush_size) {
                         int px = pos.x + dx;
-                        int py = pos.y + dy;
-                        if (px >= 0 && px < img.W && py >= 0 && py < img.H) {
-
-                            set_pixel(img,px,py,brush_r,brush_g,brush_b);
+                        int py = pos.y + dy-80;
+                        if ((px >= 0 && px < img.W) &&(py >= 0 && py < img.H) && (dx * dx + dy * dy <= brush_size * brush_size)) { // x^2 + y^2 <= r^2
+                            if (eraser == true)
+                                {
+                                    set_pixel(img, px, py, copy_img.pic[py][px][0], copy_img.pic[py][px][1], copy_img.pic[py][px][2]);
+                                }
+                                else
+                                {
+                                    set_pixel(img, px, py, brush_r, brush_g, brush_b);
+                                }
                         }
                         dx++;
                     }
