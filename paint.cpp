@@ -399,6 +399,171 @@ void scale(Picture &img, int percentage){
 
 }
 
+void stretch(Picture &img, int percentage, int mode){
+
+    static Picture temp;
+
+    if(mode==1){ // stretch horizontal;
+
+         int NewW = img.W * percentage/100;
+         temp.W=NewW;
+         temp.H=img.H;
+         int y=0;
+
+    while(y<img.H){
+       
+        int x=0;
+        
+        while(x<NewW){
+            int oldx=x*img.W/NewW;
+            temp.pic[y][x][0]=img.pic[y][oldx][0];
+            temp.pic[y][x][1]=img.pic[y][oldx][1];
+            temp.pic[y][x][2]=img.pic[y][oldx][2];
+            x++;;
+        }
+        y++;
+    }
+
+    img=temp;
+
+    }
+    else if(mode==2){ // stretch vertiacl
+
+         int NewH = img.H * percentage/100;
+         temp.W=img.W;
+         temp.H=NewH;
+         int y=0;
+
+        while(y<NewH){
+            int oldy=y*img.H/NewH;  
+            int x=0;
+            while(x<img.W){
+                
+                temp.pic[y][x][0]=img.pic[oldy][x][0];
+                temp.pic[y][x][1]=img.pic[oldy][x][1];
+                temp.pic[y][x][2]=img.pic[oldy][x][2];
+                x++;;
+            }
+            y++;
+        }
+
+    img=temp;
+
+    }
+
+}
+
+
+void crop(Picture &img, int x1, int x2, int y1, int y2){
+
+    int NewH= abs(y2-y1);
+
+    int NewW = abs(x2-x1);
+
+    static Picture temp;
+
+    temp.W=NewW;
+    temp.H=NewH;
+
+    int startX;
+    int startY;
+
+    if(x1 < x2){
+        startX = x1;
+    }
+    else{
+        startX = x2;
+    }
+
+    if(y1 < y2){
+        startY = y1;
+    }
+    else{
+        startY = y2;
+    }
+    
+   
+
+    int i,j;
+    i=j=0;
+
+    while(i<NewH){
+        int oldy = i + startY;
+        j=0;
+        while(j<NewW){
+            int oldx = j + startX;
+
+            temp.pic[i][j][0] = img.pic[oldy][oldx][0];
+            temp.pic[i][j][1] = img.pic[oldy][oldx][1];
+            temp.pic[i][j][2] = img.pic[oldy][oldx][2];
+
+            j++;
+        }
+        i++;
+    }
+    img=temp;
+}
+
+void mirror(Picture &img, int mode){
+
+    static Picture temp;
+
+    temp.W = img.W;
+    temp.H = img.H;
+
+
+    if(mode==1)
+    { 
+    int r = 0;
+
+
+    while(r < img.H){
+
+        int c = 0;
+
+        while(c < img.W){
+
+            int oldx = img.W - 1 - c;
+
+            temp.pic[r][c][0] = img.pic[r][oldx][0];
+            temp.pic[r][c][1] = img.pic[r][oldx][1];
+            temp.pic[r][c][2] = img.pic[r][oldx][2];
+
+            c++;
+        }
+
+        r++;
+    }
+}
+else if(mode==2)
+    { 
+    int r = 0;
+
+
+    while(r < img.H){
+
+        int c = 0;
+        int oldy = img.H - 1 - r;
+
+        while(c < img.W){
+
+            
+
+            temp.pic[r][c][0] = img.pic[oldy][c][0];
+            temp.pic[r][c][1] = img.pic[oldy][c][1];
+            temp.pic[r][c][2] = img.pic[oldy][c][2];
+
+            c++;
+        }
+
+        r++;
+    }
+}
+
+    img = temp;
+}
+
+
 int main() {
 
     img.W = 999;
@@ -503,8 +668,11 @@ int main() {
             else if((y>7) && (y<73) && (x>311) && (x<313)){ // black line partition
                 set_pixel(screen,x,y,0,0,0);
             }
+            else if((y>7) && (y<73) && (x>516) && (x<518)){ // black line partition
+                set_pixel(screen,x,y,0,0,0);
+            }
             else if((y>7)&&(y<22) && (x>63) && (x <165)){ // white button beneath gray tint
-                 set_pixel(screen,x,y,255,255,255);
+                set_pixel(screen,x,y,255,255,255);
             }
             else{
                 set_pixel(screen,x,y,225,225,225);
@@ -581,19 +749,19 @@ int main() {
             Position point = get_mouse_pos();
             int row = 80;
 
-        while(row < screen.H){
+            while(row < screen.H){
 
-            int col = 0;
+                int col = 0;
 
-            while(col < screen.W){
+                while(col < screen.W){
 
-                set_pixel(screen, col, row, 165, 165, 165);
+                    set_pixel(screen, col, row, 165, 165, 165);
 
-                col++;
+                    col++;
+                }
+
+                row++;
             }
-
-            row++;
-        }
 
             while (r >= 80)
             {
@@ -664,6 +832,18 @@ int main() {
             draw_label(screen, 76, 25, WHITE, "Circle", 8, 8, 12, BLUE, 400, 12, r, c);
 
             draw_label(screen, 30, 57, WHITE, "Arc", 5, 20, 12, BLUE, 481, 12, r, c);
+
+            
+            draw_label(screen, 65, 25, WHITE, "Scale", 13, 7, 12, BLUE, 524, 12, r, c);
+
+            draw_label(screen, 65, 25, WHITE, "Stretch", 10, 7, 12, BLUE, 524, 43, r, c);
+
+            draw_label(screen, 65, 25, WHITE, "Crop", 16, 7, 12, BLUE, 595, 12, r, c);
+
+            draw_label(screen, 65, 25, WHITE, "Mirror", 14, 7, 12, BLUE, 595, 43, r, c);
+
+
+
 
 
             if (is_key_pressed(265))
@@ -850,55 +1030,83 @@ int main() {
                 eraser = false;
                 drawing_shape = false;
             }
-            else if (is_key_pressed('E'))
+            else if (is_key_pressed('E')) //eraser
             {
                 eraser = true;
                 tool = 0;
                 drawing_shape = false;
             }
-            else if (is_key_pressed('B'))
+            else if (is_key_pressed('B')) //brush
             {
                 eraser = false;
                 tool = 0;
                 drawing_shape = false;
             }
-            else if (is_key_pressed('R') || (is_mouse_left_pressed() && (point.y>=12) && (point.y < 37) && (point.x >=318) && (point.x <395)))
+            else if (is_key_pressed('R') || (is_mouse_left_pressed() && (point.y>=12) && (point.y < 37) && (point.x >=318) && (point.x <395))) //rectangle
             {
                 eraser = false;
                 tool = 2;
                 drawing_shape = false;
             }
-             else if (is_key_pressed('T') || (is_mouse_left_pressed() && (point.y>=42) && (point.y < 68) && (point.x >=398) && (point.x <474)) )
+             else if (is_key_pressed('T') || (is_mouse_left_pressed() && (point.y>=42) && (point.y < 68) && (point.x >=398) && (point.x <474)) ) //line
             {
                 eraser = false;
                 tool = 3;
                 drawing_shape = false;
             }
-            else if (is_key_pressed('C') || (is_mouse_left_pressed() && (point.y>=12) && (point.y < 37) && (point.x >=398) && (point.x <474)))
+            else if (is_key_pressed('C') || (is_mouse_left_pressed() && (point.y>=12) && (point.y < 37) && (point.x >=398) && (point.x <474))) //triangle
             {
                 eraser = false;
                 tool = 4;
                 drawing_shape = false;
             }
-            else if (is_key_pressed('S') || (is_mouse_left_pressed() && (point.y>=11) && (point.y < 69) && (point.x >=480) && (point.x <510)))
+            else if (is_key_pressed('S') || (is_mouse_left_pressed() && (point.y>=11) && (point.y < 69) && (point.x >=480) && (point.x <510))) // circle
             {
                 eraser = false;
                 tool = 5;
                 drawing_shape = false;
             }
-           else if ((is_mouse_left_pressed() && (tool >= 1)) && ((point.y >= 80) && (point.y < img.H + 80)) && ((point.x >= 0) && (point.x < img.W))){
+           else if ((is_mouse_left_pressed() && (tool >= 1)) && ((point.y >= 80) && (point.y < img.H + 80)) && ((point.x >= 0) && (point.x < img.W))){ //arc
                 drawing_shape=true;
-                
-
-                 x1 = point.x;
-                 y1 = point.y - 80;
+                x1 = point.x;
+                y1 = point.y - 80;
             }
-            else if(is_key_pressed('K')){
+            else if(is_mouse_left_pressed()&& (point.y >= 11) && (point.y < 38) && (point.x >= 525) && (point.x < 589)){ //scaling
                 int scale_amount;
                 cin >> scale_amount;
                 scale(img, scale_amount);
                 scale(copy_img, scale_amount);
             }
+            else if(is_mouse_left_pressed()&& (point.y >= 43) && (point.y < 68) && (point.x >= 525) && (point.x < 589)){ //stretch
+                int stretch_amount;
+                int mode;
+                cout << "1 for horizontal and 2 for vertical: ";
+                cin >> mode;
+                cin >> stretch_amount;
+                stretch(img, stretch_amount, mode);
+                stretch(copy_img, stretch_amount,mode);
+            }
+            else if(is_mouse_left_pressed()&& (point.y >= 11) && (point.y < 38) && (point.x >= 595) && (point.x < 661)){
+                eraser = false;
+                tool = 6;
+                drawing_shape = false;
+            }
+            else if(is_key_pressed('M') || is_mouse_left_pressed()&& (point.y >= 43) && (point.y < 68) && (point.x >= 595) && (point.x < 661)){
+                int mode;
+                cout << "1 for horizontal and 2 for vertical: ";
+                cin >> mode;
+                mirror(img,mode);
+            }
+
+
+
+
+
+
+
+
+
+
             if (drawing_shape == true && IsMouseButtonReleased(MOUSE_BUTTON_LEFT))
             {
                 x2 = point.x;
@@ -918,6 +1126,10 @@ int main() {
                 }
                 if(tool==5){
                     draw_arc(img,x1,y1,x2,y2,brush_r,brush_g,brush_b);
+                }
+                if(tool=6){
+                    crop(img,x1,x2,y1,y2);
+                    crop(copy_img, x1, x2, y1, y2);
                 }
 
                 drawing_shape = false;
