@@ -1,5 +1,3 @@
-// Muhammad Faiz Bhatti BSCS26106
-
 #include "raylib.h"
 #include "picture.h"
 #include "helper.h"
@@ -370,6 +368,37 @@ void draw_label(Picture &screen, int width, int height, Color background, const 
     UnloadImage(label);
 }
 
+
+void scale(Picture &img, int percentage){
+
+    int NewW = img.W * percentage/100;
+    int NewH = img.H * percentage/100;
+
+    static Picture temp;
+
+    temp.W=NewW;
+    temp.H=NewH;
+
+    int y=0;
+
+    while(y<NewH){
+        int oldy=y*img.H/NewH;
+        int x=0;
+        while(x<NewW){
+            int oldx=x*img.W/NewW;
+            temp.pic[y][x][0]=img.pic[oldy][oldx][0];
+            temp.pic[y][x][1]=img.pic[oldy][oldx][1];
+            temp.pic[y][x][2]=img.pic[oldy][oldx][2];
+            x++;;
+        }
+        y++;
+    }
+
+    img=temp;
+
+
+}
+
 int main() {
 
     img.W = 999;
@@ -550,6 +579,21 @@ int main() {
             int r = img.H + 79;
             int c;
             Position point = get_mouse_pos();
+            int row = 80;
+
+        while(row < screen.H){
+
+            int col = 0;
+
+            while(col < screen.W){
+
+                set_pixel(screen, col, row, 165, 165, 165);
+
+                col++;
+            }
+
+            row++;
+        }
 
             while (r >= 80)
             {
@@ -568,6 +612,8 @@ int main() {
 
                 r--;
             }
+
+
 
             draw_label(screen, 100, 22, WHITE, "Gray Tint", 5, 5, 14, BLACK, 68, 5, r, c);
 
@@ -846,6 +892,12 @@ int main() {
 
                  x1 = point.x;
                  y1 = point.y - 80;
+            }
+            else if(is_key_pressed('K')){
+                int scale_amount;
+                cin >> scale_amount;
+                scale(img, scale_amount);
+                scale(copy_img, scale_amount);
             }
             if (drawing_shape == true && IsMouseButtonReleased(MOUSE_BUTTON_LEFT))
             {

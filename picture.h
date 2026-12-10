@@ -19,16 +19,16 @@ border
 frame
 mirror
 text
-shape
-rectangle
-circle
-triangle
-arc
-line
+/shape
+/rectangle
+/circle
+/triangle
+/arc
+/line
 read_number
-tint
-grey
-red
+/tint
+/grey
+/red
 
 */
 
