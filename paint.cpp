@@ -563,6 +563,275 @@ else if(mode==2)
     img = temp;
 }
 
+int read_number()
+{
+    char input[100];
+
+    while (true)
+    {
+        cin.getline(input, 100);
+
+        int i = 0;
+        int number = 0;
+        bool valid = true;
+
+        if (input[0] == '\0')
+        {
+            valid = false;
+        }
+
+        while (input[i] != '\0')
+        {
+            if (input[i] >= '0' && input[i] <= '9')
+            {
+                number = number * 10 + (input[i] - '0');
+            }
+            else
+            {
+                valid = false;
+                break;
+            }
+
+            i++;
+        }
+
+        if (valid)
+        {
+            return number;
+        }
+
+        cout << "Invalid input. Enter again: ";
+    }
+}
+
+
+void add_border(Picture &img, int thickness, int brush_r, int brush_g, int brush_b){
+
+    int x,y=0;
+
+    if (thickness <= 0 || thickness > img.W / 2 ||
+    thickness > img.H / 2)
+    {
+        cout << "Invalid border thickness!" << endl;
+        return;
+    }
+
+    //upper part
+    y=0;
+    while(y<thickness){
+        x=0;
+        while(x<img.W){
+            set_pixel(img,x,y,brush_r,brush_g,brush_b);
+            x++;
+        }
+        y++;
+    }
+
+    //lower part
+    y=img.H-thickness;
+    while(y<img.H){
+        x=0;
+        while(x<img.W){
+            set_pixel(img,x,y,brush_r,brush_g,brush_b);
+            x++;
+        }
+        y++;
+    }
+
+    //left part
+    y=0;
+    while(y<img.H){
+        x=0;
+        while(x<thickness){
+            set_pixel(img,x,y,brush_r,brush_g,brush_b);
+            x++;
+        }
+        y++;
+    }
+
+    //right part
+    y=0;
+    while(y<img.H){
+        x=img.W-thickness;
+        while(x<img.W){
+            set_pixel(img,x,y,brush_r,brush_g,brush_b);
+            x++;
+        }
+        y++;
+    }
+
+}
+
+
+int color_fix(int value){
+    if (value < 0)
+    {
+        return 0;
+    }
+    else if (value > 255)
+    {
+        return 255;
+    }
+    else
+    {
+        return value;
+    }
+}
+
+
+void add_frame(Picture &img, int thickness, int brush_r, int brush_g, int brush_b ){
+
+    int x,y=0;
+
+    if (thickness <= 0 || thickness > img.W / 2 ||
+    thickness > img.H / 2)
+    {
+        cout << "Invalid border thickness!" << endl;
+        return;
+    }
+
+    //upper part
+    y=0;
+    while(y<thickness){
+        x=thickness;
+        while(x<img.W){
+            set_pixel(img,x,y,color_fix(brush_r + 70), color_fix(brush_g + 70),color_fix(brush_b + 70));
+            x++;
+        }
+        y++;
+    }
+
+    //lower part
+    y=img.H-thickness;
+    while(y<img.H){
+        x=0;
+        while(x<(img.W-thickness)){
+            set_pixel(img,x,y,color_fix(brush_r - 70), color_fix(brush_g - 70),color_fix(brush_b - 70));
+            x++;
+        }
+        y++;
+    }
+
+    //left part
+    y=0;
+    while(y<(img.H-thickness)){
+        x=0;
+        while(x<thickness){
+            set_pixel(img,x,y,color_fix(brush_r + 40), color_fix(brush_g + 40),color_fix(brush_b + 40));
+            x++;
+        }
+        y++;
+    }
+
+    //right part
+    y=thickness;
+    while(y<img.H){
+        x=img.W-thickness;
+        while(x<img.W){
+            set_pixel(img,x,y,color_fix(brush_r - 40), color_fix(brush_g - 40),color_fix(brush_b - 40));
+            x++;
+        }
+        y++;
+    }
+
+
+}
+
+void Save(Picture& img)
+{
+    char filename[100];
+
+    cout << "Enter name for the file to be saved with = ";
+    cin.width(100);
+    cin >> filename;
+
+    if (!cin)
+        return;
+
+    ofstream output(filename, ios::binary);
+
+    if (!output)
+    {
+        cout << "Error: Could not create " << filename << "\n";
+        return;
+    }
+
+    int row_bytes = img.W * 3;
+    int padding = (4 - (row_bytes % 4)) % 4;
+    int pixel_data_size = (row_bytes + padding) * img.H;
+    int file_size = 54 + pixel_data_size;
+
+    unsigned char header[54] = {0};
+
+    header[0] = 'B';
+    header[1] = 'M';
+
+    header[2] = file_size % 256;
+    header[3] = (file_size / 256) % 256;
+    header[4] = (file_size / 65536) % 256;
+    header[5] = (file_size / 16777216) % 256;
+
+    header[10] = 54;
+
+    header[14] = 40;
+
+    header[18] = img.W % 256;
+    header[19] = (img.W / 256) % 256;
+    header[20] = (img.W / 65536) % 256;
+    header[21] = (img.W / 16777216) % 256;
+
+    header[22] = img.H % 256;
+    header[23] = (img.H / 256) % 256;
+    header[24] = (img.H / 65536) % 256;
+    header[25] = (img.H / 16777216) % 256;
+
+    header[26] = 1;
+
+    header[28] = 24;
+
+    header[34] = pixel_data_size % 256;
+    header[35] = (pixel_data_size / 256) % 256;
+    header[36] = (pixel_data_size / 65536) % 256;
+    header[37] = (pixel_data_size / 16777216) % 256;
+
+    output.write((char*)header, 54);
+
+    unsigned char pad[3] = {0, 0, 0};
+
+    int y = img.H - 1;
+
+    while (y >= 0)
+    {
+        int x = 0;
+
+        while (x < img.W)
+        {
+            unsigned char color[3];
+
+            color[0] = img.pic[y][x][2]; // Blue
+            color[1] = img.pic[y][x][1]; // Green
+            color[2] = img.pic[y][x][0]; // Red
+
+            output.write((char*)color, 3);
+
+            x++;
+        }
+
+        output.write((char*)pad, padding);
+
+        y--;
+    }
+
+    output.close();
+
+    if (!output)
+    {
+        cout << "Error saving file\n";
+        return;
+    }
+
+    cout << "File saved successfully\n";
+}
 
 int main() {
 
@@ -669,6 +938,9 @@ int main() {
                 set_pixel(screen,x,y,0,0,0);
             }
             else if((y>7) && (y<73) && (x>516) && (x<518)){ // black line partition
+                set_pixel(screen,x,y,0,0,0);
+            }
+            else if((y>7) && (y<73) && (x>665) && (x<667)){ // black line partition
                 set_pixel(screen,x,y,0,0,0);
             }
             else if((y>7)&&(y<22) && (x>63) && (x <165)){ // white button beneath gray tint
@@ -841,6 +1113,17 @@ int main() {
             draw_label(screen, 65, 25, WHITE, "Crop", 16, 7, 12, BLUE, 595, 12, r, c);
 
             draw_label(screen, 65, 25, WHITE, "Mirror", 14, 7, 12, BLUE, 595, 43, r, c);
+
+            draw_label(screen, 65, 25, WHITE, "Text", 14, 7, 12, BLUE, 672, 12, r, c);
+
+            draw_label(screen, 65, 25, WHITE, "Border", 14, 7, 12, BLUE, 672, 43, r, c);
+
+            draw_label(screen, 65, 25, WHITE, "Frame", 14, 7, 12, BLUE, 744, 12, r, c);
+
+            draw_label(screen, 65, 60, WHITE, "Save", 17, 24, 12, BLUE, 850, 12, r, c);
+
+
+
 
 
 
@@ -1073,7 +1356,7 @@ int main() {
             }
             else if(is_mouse_left_pressed()&& (point.y >= 11) && (point.y < 38) && (point.x >= 525) && (point.x < 589)){ //scaling
                 int scale_amount;
-                cin >> scale_amount;
+                scale_amount=read_number();
                 scale(img, scale_amount);
                 scale(copy_img, scale_amount);
             }
@@ -1081,8 +1364,8 @@ int main() {
                 int stretch_amount;
                 int mode;
                 cout << "1 for horizontal and 2 for vertical: ";
-                cin >> mode;
-                cin >> stretch_amount;
+                mode = read_number();
+                stretch_amount= read_number();
                 stretch(img, stretch_amount, mode);
                 stretch(copy_img, stretch_amount,mode);
             }
@@ -1094,7 +1377,7 @@ int main() {
             else if(is_key_pressed('M') || is_mouse_left_pressed()&& (point.y >= 43) && (point.y < 68) && (point.x >= 595) && (point.x < 661)){
                 int mode;
                 cout << "1 for horizontal and 2 for vertical: ";
-                cin >> mode;
+                mode = read_number();
                 mirror(img,mode);
             }
             else if(is_key_pressed('O')){
@@ -1106,9 +1389,37 @@ int main() {
                 cout << "Enter font size:   ";
                 int font_size;
                 cin >> font_size;
+            else if(is_mouse_left_pressed() && (point.y >= 11) && (point.y <= 37) && (point.x >= 675) && (point.x <=735)){
+                cout << "Enter the desired Text: ";
+                char text_label[500];
+                cin.ignore(1000, '\n');
+                cin.getline(text_label, 100);
+
+                cout << "Enter font size: ";
+                int font_size;
+                font_size=read_number();
 
 
                 draw_label(img, 999, 999, WHITE, text_label, 2, 5, font_size, BLACK, point.x, point.y, r, c);
+            }
+            else if(is_mouse_left_pressed() && (point.y >= 42) && (point.y <= 68) && (point.x >= 675) && (point.x <=735)){
+
+                int thickness;
+                cout << "Emter the thickness: ";
+                thickness = read_number();
+                add_border(img,thickness,brush_r, brush_g, brush_b);
+            }
+            else if(is_mouse_left_pressed() && (point.y >= 11) && (point.y <= 37) && (point.x >= 744) && (point.x <=805)){
+
+                int thickness;
+                cout << "Emter the thickness: ";
+                thickness = read_number();
+                add_frame(img,thickness,brush_r, brush_g, brush_b);
+
+            }
+            else if(is_mouse_left_pressed() && (point.y >= 11) && (point.y <= 71) && (point.x >= 849) && (point.x <=916)){
+
+                Save(img);
             }
 
 
@@ -1139,7 +1450,7 @@ int main() {
                 if(tool==5){
                     draw_arc(img,x1,y1,x2,y2,brush_r,brush_g,brush_b);
                 }
-                if(tool=6){
+                if(tool==6){
                     crop(img,x1,x2,y1,y2);
                     crop(copy_img, x1, x2, y1, y2);
                 }
