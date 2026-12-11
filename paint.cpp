@@ -1097,7 +1097,19 @@ int main() {
                 cin >> mode;
                 mirror(img,mode);
             }
+            else if(is_key_pressed('O')){
+                cout << "Enter the desired Text: ";
+                char text_label[100];
+                cin.ignore(1000, '\n');
+                cin.getline(text_label, 100);
 
+                cout << "Enter font size: ";
+                int font_size;
+                cin >> font_size;
+
+
+                draw_label(img, 999, 999, WHITE, text_label, 2, 5, font_size, BLACK, point.x, point.y, r, c);
+            }
 
 
 

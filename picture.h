@@ -12,12 +12,12 @@ struct Picture {
 
 Must implement the following functions. Use your own judgement for deciding arguments and or return type
 
-stretch
-scale
-crop
+/stretch
+/scale
+/crop
 border
 frame
-mirror
+/mirror
 text
 /shape
 /rectangle
