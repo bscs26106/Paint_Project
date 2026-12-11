@@ -1103,7 +1103,7 @@ int main() {
                 cin.ignore(1000, '\n');
                 cin.getline(text_label, 100);
 
-                cout << "Enter font size: ";
+                cout << "Enter font size:   ";
                 int font_size;
                 cin >> font_size;
 
