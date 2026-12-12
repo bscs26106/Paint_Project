@@ -290,7 +290,7 @@ void draw_circle(Picture &img, int startX,int startY, int endX, int endY, int re
 
     radius = sqrt(dx*dx+dy*dy);
 
-    int angle = 0;
+    float angle = 0;
 
     while (angle <= 360)
     {
@@ -304,7 +304,7 @@ void draw_circle(Picture &img, int startX,int startY, int endX, int endY, int re
             set_pixel(img, x, y, red, green, blue);
         }
 
-        angle++;
+        angle=angle+0.05;
     }
 
 
@@ -320,7 +320,7 @@ void draw_arc(Picture &img, int startX,int startY, int endX, int endY, int red, 
 
     radius = sqrt(dx*dx+dy*dy);
 
-    int angle = 0;
+    float angle = 0;
 
     while (angle <= 180)
     {
@@ -334,7 +334,7 @@ void draw_arc(Picture &img, int startX,int startY, int endX, int endY, int red, 
             set_pixel(img, x, y, red, green, blue);
         }
 
-        angle++;
+        angle=angle+0.05;
     }
 
 }
@@ -357,8 +357,10 @@ void draw_label(Picture &screen, int width, int height, Color background, const 
         {
             Color pixel = GetImageColor(label, c, r);
 
-            set_pixel(screen, c + screenX, r + screenY,  pixel.r, pixel.g, pixel.b);
-
+            if((pixel.a != 0) && (c + screenX >= 0) && (c + screenX < screen.W) && (r + screenY >= 0) && ( r + screenY < screen.H))
+                {
+                    set_pixel(screen, c + screenX, r + screenY, pixel.r, pixel.g, pixel.b);
+                }
             c++;
         }
 
@@ -511,6 +513,11 @@ void mirror(Picture &img, int mode){
     temp.W = img.W;
     temp.H = img.H;
 
+    if(mode != 1 && mode != 2)
+    {
+        cout << "Invalid mode!" << endl;
+        return;
+    }
 
     if(mode==1)
     { 
@@ -1011,6 +1018,9 @@ int main() {
     int x1, y1;
     int x2, y2;
 
+    char text_label[500];
+    int font_size = 20;
+
     bool drawing_shape = false;
 
 
@@ -1349,8 +1359,12 @@ int main() {
                 tool = 5;
                 drawing_shape = false;
             }
-           else if ((is_mouse_left_pressed() && (tool >= 1)) && ((point.y >= 80) && (point.y < img.H + 80)) && ((point.x >= 0) && (point.x < img.W))){ //arc
-                drawing_shape=true;
+            else if (is_mouse_left_pressed() &&
+            (tool >= 1 && tool <= 6) &&
+            (point.y >= 80 && point.y < img.H + 80) &&
+            (point.x >= 0 && point.x < img.W))
+            {
+                drawing_shape = true;
                 x1 = point.x;
                 y1 = point.y - 80;
             }
@@ -1379,28 +1393,60 @@ int main() {
                 cout << "1 for horizontal and 2 for vertical: ";
                 mode = read_number();
                 mirror(img,mode);
+                mirror(copy_img, mode);
             }
-            else if(is_key_pressed('O')){
-                cout << "Enter the desired Text: ";
-                char text_label[100];
-                cin.ignore(1000, '\n');
-                cin.getline(text_label, 100);
+            else if(is_mouse_left_pressed() && (point.y >= 12) && (point.y < 37) && (point.x >= 672) && (point.x < 737))
+            {
+                tool = 0;
+                eraser = false;
+                drawing_shape = false;
 
-                cout << "Enter font size:   ";
-                int font_size;
-                cin >> font_size;
-            else if(is_mouse_left_pressed() && (point.y >= 11) && (point.y <= 37) && (point.x >= 675) && (point.x <=735)){
                 cout << "Enter the desired Text: ";
-                char text_label[500];
-                cin.ignore(1000, '\n');
-                cin.getline(text_label, 100);
+                cin >> ws;
+                cin.getline(text_label, 500);
+
+                if(!cin)
+                {
+                    cin.clear();
+                    cin.ignore(1000, '\n');
+                    cout << "Invalid text input!" << endl;
+                    continue;
+                }
 
                 cout << "Enter font size: ";
-                int font_size;
-                font_size=read_number();
+                if(!(cin >> font_size))
+                {
+                    cin.clear();
+                    cin.ignore(1000, '\n');
+                    cout << "Invalid font size!" << endl;
+                    continue;
+                }
+                cin.ignore(1000, '\n');
 
+                if(font_size > 0)
+                {
+                    tool = 7;
+                    cout << "Click on the image to place the text." << endl;
+                }
+                else
+                {
+                    cout << "Invalid font size!" << endl;
+                }
+            }
+            // Place text on the image, not on the toolbar.
+            else if(is_mouse_left_pressed() && (tool == 7) && (point.x >= 0) && (point.x < img.W) && (point.y >= 80) && (point.y < img.H + 80))
+            {
+                int width = MeasureText(text_label, font_size) + 10;
+                int height = font_size + 10;
 
-                draw_label(img, 999, 999, WHITE, text_label, 2, 5, font_size, BLACK, point.x, point.y, r, c);
+                Color text_color = {
+                    (unsigned char)brush_r,
+                    (unsigned char)brush_g,
+                    (unsigned char)brush_b,
+                    255
+                };
+
+                draw_label(img, width, height, BLANK, text_label, 2, 5, font_size, text_color, point.x, point.y - 80, r, c);
             }
             else if(is_mouse_left_pressed() && (point.y >= 42) && (point.y <= 68) && (point.x >= 675) && (point.x <=735)){
 
